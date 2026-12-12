@@ -64,6 +64,10 @@ nav button[aria-selected=true]{color:var(--accent);box-shadow:inset 0 3px 0 var(
 .drop.over{background:var(--soft)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .pill.flagbad{background:var(--bad);color:#fff}
+.wz{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:16px 0 40px}
+.wz main{padding-top:0}
+.wzdots{display:flex;gap:6px;margin:0 0 12px}.wzdots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.wzdots i.on{background:var(--accent)}
+.wz p{margin:0 0 10px}
 details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -132,8 +136,8 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   <div id="payset" class="card">
     <h2>Pay set-up</h2>
     <div id="ps-info" class="k"></div>
-    <label class="drop" id="drop" for="ps-file">Drop your sliding scale or pay schedule PDF here, or tap to choose<input id="ps-file" type="file" accept="application/pdf,.pdf" multiple></label>
-    <p class="note">One PDF can hold both. Your franchise agreement has the scale and the pay dates. The file is read on this phone and is not uploaded.</p>
+    <label class="drop" id="drop" for="ps-file">Add your DPD Owner Driver Agreement PDF here (tap to choose)<input id="ps-file" type="file" accept="application/pdf,.pdf" multiple></label>
+    <p class="note">This one PDF has your sliding scale and your pay dates. It is read on this phone and is not uploaded.</p>
     <div id="ps-res"></div>
     <details><summary>Paste text instead</summary>
       <label for="ps-txt">Paste the table rows or the cut-off and pay dates</label><textarea id="ps-txt"></textarea>
@@ -144,7 +148,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <div class="row" style="margin-top:8px"><button id="ps-gen" class="alt">Use 4-weekly dates from this cut-off</button></div>
     </details>
     <details><summary>First-weeks top-up and tax set-aside</summary>
-      <div class="grid"><div><label for="ps-top">First full week starts (Monday)</label><input id="ps-top" type="date"></div><div><label for="ps-tax">Set aside for tax and NI (%)</label><input id="ps-tax" type="number" inputmode="decimal" min="0" max="60"></div></div>
+      <div class="grid"><div><label for="ps-top">First day in your vehicle</label><input id="ps-top" type="date"></div><div><label for="ps-tax">Set aside for tax and NI (%)</label><input id="ps-tax" type="number" inputmode="decimal" min="0" max="60"></div></div>
       <p class="note">Leave the top-up date empty if you are not on one. The top-up weeks disappear from the Log tab once they are paid.</p>
     </details>
     <div class="row" style="margin-top:10px"><button id="ps-def" class="alt">Back to the built-in table and dates</button></div>
@@ -180,7 +184,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <h2>VAT</h2>
       <div class="grid">
         <div class="full"><label for="s-reg">Are you VAT registered?</label><select id="s-reg"><option value="1">Yes</option><option value="0">No</option></select></div>
-        <div class="full"><label for="s-num">VAT number</label><input id="s-num" type="text" autocomplete="off" placeholder="GB123456789"></div>
+        <div class="full"><label for="s-num">VAT number</label><input id="s-num" type="text" autocomplete="off" placeholder="GB123456789"><label class="chk"><input type="checkbox" id="s-tbc">Number to be confirmed (still waiting for it)</label></div>
         <div class="full"><label for="s-since">VAT applies from</label><input id="s-since" type="date"></div>
         <div class="full"><label for="s-scheme">VAT scheme</label><select id="s-scheme"><option value="std">Standard accounting</option><option value="flat">Flat Rate Scheme</option></select></div>
         <div class="full"><label for="s-stag">VAT return quarters end in</label><select id="s-stag"><option value="jan">January, April, July, October</option><option value="feb">February, May, August, November</option><option value="mar">March, June, September, December</option></select></div>
@@ -196,6 +200,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
       <h2>Code lock</h2>
       <p class="note" style="margin-top:0">This page locks again when you leave this tab or switch apps. The code keeps your details private on this phone. It does not encrypt your data.</p>
       <div class="row" style="margin-top:10px"><button id="s-lock">Lock now</button><button id="s-chg" class="alt">Change code</button></div>
+      <div class="row" style="margin-top:10px"><button id="s-wiz" class="alt">Run the set-up guide again</button></div>
     </div>
   </div>
 </section>
@@ -222,6 +227,44 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
   </div>
 </section>
 </main>
+<div id="wz" class="wz" hidden><main>
+  <div class="wzdots" id="wz-dots"></div>
+  <div class="wz-s" data-s="0"><div class="card"><h2>Welcome</h2>
+    <p>This tracker logs your drops, collections and mileage each day, groups them into your pay periods, estimates your pay from the sliding scale, and keeps your expenses and VAT.</p>
+    <p class="note">Everything is saved on this phone only. Nothing is sent anywhere. It takes about two minutes to set up, and you can change any of it later in Settings.</p></div></div>
+  <div class="wz-s" data-s="1" hidden><div class="card"><h2>Your pay set-up</h2>
+    <p class="note" style="margin-top:0"><b>Step 1.</b> Add your DPD Owner Driver Agreement PDF below. If you do not have it yet, skip this and use the built-in scale (Ford e-Transit) and DPD 4-weekly dates.</p>
+    <div id="wz-slot"></div>
+    <div class="grid" style="margin-top:10px"><div class="full"><label for="wz-start">First day in your vehicle (top-up weeks count from here)</label><input id="wz-start" type="date"></div></div>
+    <p class="note">If your paperwork date is earlier than the day your vehicle arrives, use the vehicle date. Leave empty if you have no top-up weeks.</p></div></div>
+  <div class="wz-s" data-s="2" hidden><div class="card"><h2>VAT</h2><div class="grid">
+    <div class="full"><label>Are you VAT registered?</label><label class="chk"><input type="radio" name="wz-r" id="wz-ry" value="1" checked>Yes</label><label class="chk"><input type="radio" name="wz-r" id="wz-rn" value="0">No</label></div>
+    <div class="full wz-v"><label for="wz-vnum">VAT number</label><input id="wz-vnum" type="text" autocomplete="off" placeholder="GB123456789"><label class="chk"><input type="checkbox" id="wz-tbc">Number to be confirmed (still waiting for it)</label></div>
+    <div class="full wz-v"><label for="wz-vsince">VAT applies from</label><input id="wz-vsince" type="date"></div>
+    <div class="full wz-v"><label for="wz-vsch">VAT scheme</label><select id="wz-vsch"><option value="std">Standard accounting</option><option value="flat">Flat Rate Scheme</option></select></div>
+    <div class="full wz-v"><label for="wz-vstag">VAT return quarters end in</label><select id="wz-vstag"><option value="jan">January, April, July, October</option><option value="feb">February, May, August, November</option><option value="mar">March, June, September, December</option></select></div>
+    <div class="full wz-f" hidden><label for="wz-vrate">Flat rate %</label><input id="wz-vrate" type="number" inputmode="decimal" step="0.5" value="10"></div>
+  </div><p class="note">Registered but no number yet? Tick Yes and tick "to be confirmed". Add the number in Settings when HMRC sends it. Choose No and no VAT is added or reclaimed.</p></div></div>
+  <div class="wz-s" data-s="3" hidden><div class="card"><h2>Code and details</h2>
+    <p class="note" style="margin-top:0">Choose a 4-digit code. It protects your tax and VAT details in Settings. No four of the same digit and no runs like 1234.</p>
+    <div class="grid"><div><label for="wz-c1">New code</label><input id="wz-c1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div><div><label for="wz-c2">Repeat code</label><input id="wz-c2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div></div>
+    <p class="note" style="margin-top:10px">Your details are optional. Add any you like now.</p>
+    <div class="grid">
+    <div class="full"><label for="wz-name">Full name</label><input id="wz-name" type="text" autocomplete="off"></div>
+    <div class="full"><label for="wz-dob">Date of birth</label><input id="wz-dob" type="date"></div>
+    <div class="full"><label for="wz-utr">UTR (10 digits)</label><input id="wz-utr" type="text" inputmode="numeric" autocomplete="off"></div>
+    <div class="full"><label for="wz-ni">National Insurance number</label><input id="wz-ni" type="text" autocomplete="off"></div></div>
+    <p class="note">Do not enter passwords or Government Gateway sign-in details.</p></div></div>
+  <div class="wz-s" data-s="4" hidden><div class="card"><h2>All set</h2>
+    <p>Three things to do now:</p>
+    <label class="chk"><input type="checkbox">Add this page to your home screen (browser menu, then Add to Home Screen)</label>
+    <label class="chk"><input type="checkbox">Open it from that icon from now on</label>
+    <label class="chk"><input type="checkbox">Take a backup each week (Backup tab, Copy backup) and save it somewhere safe</label>
+    <p class="note" style="margin-top:10px">If this browser's storage is cleared, your data goes with it. A backup is the only way to get it back.</p></div></div>
+  <p id="wz-m" class="note badc"></p>
+  <div class="row"><button id="wz-back" class="alt">Back</button><button id="wz-next">Next</button></div>
+  <p style="text-align:center;margin-top:14px"><a href="#" id="wz-skip" class="note">Skip set-up for now</a></p>
+</main></div>
 <div id="toast" class="toast" role="status"></div>
 <nav role="tablist" aria-label="Sections">
   <button role="tab" data-t="log" aria-selected="true">Log</button>
@@ -239,7 +282,7 @@ var KEY='dropslog.v1', VAT=0.2;
 var CATS=['Charging','Van rent and fee (DPD statement)','Phone and accessories','Van equipment','Software and subscriptions','Training, DBS and licence','Own car mileage','Accountancy and bank','Other'];
 var CUT=null, PEND=null;
 var S=blank(), ok=true, mem=null, tab='log', wipeT=null, perTY=null, unlocked=false, fails=0, lockUntil=0;
-function blank(){return{days:{},exp:[],chk:{},set:{start:'2026-12-14',pct:[100,50,35,25],tax:25},top:{},scale:null,cycle:null,vat:{reg:true,num:'',since:'2026-12-09',scheme:'std',rate:10,disc:true,stag:'jan'},me:{name:'',dob:'',ni:'',utr:'',addr:'',trade:'Parcel courier (DPD owner driver)',start:'2026-12-09',sa:'no',c1:false,c2:false,c3:false,c4:false,c5:false},lock:null}}
+function blank(){return{days:{},exp:[],chk:{},set:{start:'2026-12-14',pct:[100,50,35,25],tax:25},top:{},scale:null,cycle:null,vat:{reg:true,num:'',since:'2026-12-09',scheme:'std',rate:10,disc:true,stag:'jan',tbc:false},me:{name:'',dob:'',ni:'',utr:'',addr:'',trade:'Parcel courier (DPD owner driver)',start:'2026-12-09',sa:'no',c1:false,c2:false,c3:false,c4:false,c5:false},lock:null,done:false}}
 
 function $(i){return document.getElementById(i)}
 function pad(n){return (n<10?'0':'')+n}
@@ -254,7 +297,7 @@ function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clear
 
 /* storage */
 function load(){
-  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);S.days=o.days||{};S.exp=o.exp||[];S.chk=o.chk||{};S.set=Object.assign(blank().set,o.set||{});S.scale=o.scale||null;S.cycle=o.cycle||null;S.top=o.top||{};S.vat=Object.assign(blank().vat,o.vat||{});S.me=Object.assign(blank().me,o.me||{});S.lock=o.lock||null}}
+  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);S.days=o.days||{};S.exp=o.exp||[];S.chk=o.chk||{};S.set=Object.assign(blank().set,o.set||{});S.scale=o.scale||null;S.cycle=o.cycle||null;S.top=o.top||{};S.vat=Object.assign(blank().vat,o.vat||{});S.me=Object.assign(blank().me,o.me||{});S.lock=o.lock||null;S.done=!!o.done||Object.keys(S.days).length>0||S.exp.length>0}}
   catch(e){ok=false}
   if(!ok){$('warn').hidden=false;$('warn').textContent='This browser is not letting the page save data. Entries will be lost when you close it. Open the page in your normal browser, or copy a backup from the Backup tab often.'}
 }
@@ -433,7 +476,8 @@ function dateNums(l){var out=[],re=/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\
   while((m=re.exec(l))){var mi=MON[m[2].toLowerCase()];if(mi!==undefined)out.push(Date.UTC(+m[3],mi,+m[1])/864e5)}
   var r2=/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;while((m=r2.exec(l)))out.push(Date.UTC(+m[3],+m[2]-1,+m[1])/864e5);return out}
 function parseLines(lines){
-  var res={scale:null,pairs:[]},cols=null,rows=[];
+  var res={scale:null,pairs:[],start:null},cols=null,rows=[];
+  lines.forEach(function(l){if(/(business\s+start|start|commencement)\s+date/i.test(l)){var sd=dateNums(l);if(sd.length===1&&!res.start)res.start=sd[0]}});
   lines.forEach(function(l){var d=dateNums(l);if(d.length===2&&d[1]-d[0]>=0&&d[1]-d[0]<=10)res.pairs.push(d)});
   lines.forEach(function(l){
     var t=l.replace(/£/g,'').trim().split(/\s+/);if(t[0]&&/^stops$/i.test(t[0]))t.shift();
@@ -463,7 +507,7 @@ function pdfLines(file){
   });
 }
 function mergeRes(list,name){
-  var out={scale:null,pairs:[],name:name};list.forEach(function(r){if(r.scale&&(!out.scale||r.scale.stops.length*r.scale.miles.length>out.scale.stops.length*out.scale.miles.length))out.scale=r.scale;out.pairs=out.pairs.concat(r.pairs)});return out;
+  var out={scale:null,pairs:[],name:name,start:null};list.forEach(function(r){if(r.start&&!out.start)out.start=r.start;if(r.scale&&(!out.scale||r.scale.stops.length*r.scale.miles.length>out.scale.stops.length*out.scale.miles.length))out.scale=r.scale;out.pairs=out.pairs.concat(r.pairs)});return out;
 }
 function showPending(r){
   PEND=r;var h='',sc=r.scale,pr=r.pairs;
@@ -471,7 +515,10 @@ function showPending(r){
   else h+='<div class="kv"><span>Sliding scale</span><b class="warnc">Not found</b></div>';
   if(pr.length>=2){var cs=pr.map(function(x){return x[0]}).sort(function(a,b){return a-b}),cnt={};pr.forEach(function(x){var o=x[1]-x[0];cnt[o]=(cnt[o]||0)+1});var off=+Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0];r.cuts=cs.filter(function(v,i){return !i||v!==cs[i-1]});r.off=off;h+='<div class="kv"><span>Pay dates found</span><b>'+r.cuts.length+' cut-offs</b></div><div class="k">'+fd(iso(r.cuts[0]))+' to '+fd(iso(r.cuts[r.cuts.length-1]))+', paid '+off+' days after each cut-off.</div>'}
   else h+='<div class="kv"><span>Pay dates</span><b class="warnc">Not found</b></div>';
-  h+=(sc||r.cuts)?'<div class="row" style="margin-top:10px"><button id="ps-use">Use these</button><button id="ps-no" class="alt">Discard</button></div>':'<p class="note warnc">Nothing usable in that file. Try another PDF, paste the text, or type the dates in.</p>';
+  var sv=r.start?iso(r.start):(S.set.start||'');
+  h+='<div class="grid" style="margin-top:10px"><div class="full"><label for="pn-agr">Start date on the paperwork</label><input id="pn-agr" type="date" value="'+(r.start?iso(r.start):(S.set.agree||''))+'"></div><div class="full"><label for="pn-veh">First day in your vehicle (top-up weeks count from here)</label><input id="pn-veh" type="date" value="'+sv+'"></div></div><p class="note">'+(r.start?'Start date read from the PDF.':'No start date found in the file.')+' If your vehicle arrives later than the paperwork date, change the second date. Leave it empty if you have no top-up weeks.</p>';
+  h+='<div class="row" style="margin-top:10px"><button id="ps-use">Use these</button><button id="ps-no" class="alt">Discard</button></div>';
+  if(!sc&&!r.cuts)h+='<p class="note warnc">No scale or pay dates found in that file. You can still save the dates above, or try another PDF, paste the text, or type the dates in.</p>';
   $('ps-res').innerHTML='<div class="card" style="background:var(--soft);margin:10px 0 0">'+h+'</div>';
 }
 function handleFiles(files){
@@ -497,6 +544,7 @@ function wirePay(){
     if(ev.target.id==='ps-use'&&PEND){
       if(PEND.scale){PEND.scale.name=PEND.name;S.scale=PEND.scale}
       if(PEND.cuts){S.cycle={cuts:PEND.cuts.map(iso),off:PEND.off,name:PEND.name}}
+      S.set.agree=$('pn-agr').value||'';S.set.start=$('pn-veh').value||'';
       CUT=null;PEND=null;save();$('ps-res').innerHTML='';payInfo();render();toast('Pay set-up updated')}
   });
   $('ps-gen').addEventListener('click',function(){var c=$('ps-cut').value;if(!c){toast('Pick a cut-off date');return}S.cycle={cuts:[c],off:num($('ps-off').value),name:'Typed in'};CUT=null;save();payInfo();render();toast('Pay dates set')});
@@ -534,13 +582,13 @@ function renderSet(){
 }
 function fillSet(){
   document.querySelectorAll('[data-me]').forEach(function(e){var v=S.me[e.dataset.me];if(e.type==='checkbox')e.checked=!!v;else e.value=v||''});
-  var v=S.vat;$('s-reg').value=v.reg?'1':'0';$('s-num').value=v.num||'';$('s-since').value=v.since||'';$('s-scheme').value=v.scheme;$('s-stag').value=v.stag||'jan';$('s-rate').value=v.rate;$('s-disc').checked=!!v.disc;
+  var v=S.vat;$('s-reg').value=v.reg?'1':'0';$('s-num').value=v.num||'';$('s-tbc').checked=!!v.tbc;$('s-since').value=v.since||'';$('s-scheme').value=v.scheme;$('s-stag').value=v.stag||'jan';$('s-rate').value=v.rate;$('s-disc').checked=!!v.disc;
   setNotes();
 }
 function setNotes(){
   var v=S.vat,n=(v.num||'').replace(/\s/g,'').toUpperCase(),m=S.me;
-  $('s-flat').hidden=!(v.reg&&v.scheme==='flat');$('s-scheme').disabled=!v.reg;$('s-num').disabled=!v.reg;$('s-since').disabled=!v.reg;
-  $('s-note').textContent=!v.reg?'Not VAT registered: no VAT is added to your pay or reclaimed on expenses.':v.scheme==='flat'?'Flat Rate Scheme at '+effRate(today())+'% today. The Periods tab works out the flat rate VAT to pay HMRC, and expenses show in full because the VAT on costs is not reclaimed.':(n?(/^(GB)?\d{9}$/.test(n)?'Standard accounting: you pay VAT charged less VAT reclaimed on expenses.':'A UK VAT number is GB followed by 9 digits. Check it against your HMRC letter.'):'Standard accounting. No VAT number saved yet. HMRC posts it after registration, usually within a few working days.');
+  $('s-flat').hidden=!(v.reg&&v.scheme==='flat');$('s-scheme').disabled=!v.reg;$('s-num').disabled=!v.reg||!!v.tbc;$('s-tbc').disabled=!v.reg;$('s-since').disabled=!v.reg;
+  $('s-note').textContent=!v.reg?'Not VAT registered: no VAT is added to your pay or reclaimed on expenses.':v.scheme==='flat'?'Flat Rate Scheme at '+effRate(today())+'% today. The Periods tab works out the flat rate VAT to pay HMRC, and expenses show in full because the VAT on costs is not reclaimed.':(v.tbc?'VAT number to be confirmed. Add it here when HMRC sends it, and give it to DPD for your self-billing agreement.':n?(/^(GB)?\d{9}$/.test(n)?'Standard accounting: you pay VAT charged less VAT reclaimed on expenses.':'A UK VAT number is GB followed by 9 digits. Check it against your HMRC letter.'):'Standard accounting. No VAT number saved yet. HMRC posts it after registration, usually within a few working days.');
   var u=(m.utr||'').replace(/\D/g,''),bad=[];if(m.utr&&u.length!==10)bad.push('A UTR has 10 digits.');if(m.ni&&!/^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\d{6}[A-D]$/.test(m.ni))bad.push('Check the National Insurance number format.');
   $('m-note').textContent=bad.join(' ');
   var y=taxYear(m.start||today());$('m-dead').textContent='Register for Self Assessment by 5 October '+(y+1)+'. Your '+ty(y)+' return and tax are due by 31 January '+(y+2)+'.';
@@ -562,7 +610,8 @@ function wireSet(){
     if(k){var v=e.type==='checkbox'?e.checked:e.value;
       if(k==='utr')v=String(v).replace(/\D/g,'');if(k==='ni')v=String(v).replace(/\s/g,'').toUpperCase();S.me[k]=v;if(k==='utr'||k==='ni')e.value=v;save();setNotes();return}
     if(e.id==='s-reg')S.vat.reg=e.value==='1';
-    if(e.id==='s-num'){var n=e.value.replace(/\s/g,'').toUpperCase();if(/^\d{9}$/.test(n))n='GB'+n;S.vat.num=n;e.value=n}
+    if(e.id==='s-num'){var n=e.value.replace(/\s/g,'').toUpperCase();if(/^\d{9}$/.test(n))n='GB'+n;S.vat.num=n;if(n)S.vat.tbc=false;$('s-tbc').checked=!!S.vat.tbc;e.value=n}
+    if(e.id==='s-tbc'){S.vat.tbc=e.checked;if(e.checked){S.vat.num='';$('s-num').value=''}}
     if(e.id==='s-since')S.vat.since=e.value;
     if(e.id==='s-scheme')S.vat.scheme=e.value;
     if(e.id==='s-stag')S.vat.stag=e.value;
@@ -587,7 +636,7 @@ function copyText(txt,msg){
 function backupText(){var c=JSON.parse(JSON.stringify(S));delete c.lock;if(!$('b-me').checked)delete c.me;return JSON.stringify({app:'dropslog',v:1,saved:new Date().toISOString(),data:c},null,1)}
 function restore(txt){
   try{var o=JSON.parse(txt),d=o.data||o;if(!d||typeof d!=='object'||(!d.days&&!d.exp))throw 0;
-    var lk=S.lock;S={days:d.days||{},exp:d.exp||[],chk:d.chk||{},set:Object.assign(blank().set,d.set||{}),scale:d.scale||null,cycle:d.cycle||null,top:d.top||{},vat:Object.assign(blank().vat,d.vat||S.vat),me:Object.assign({},S.me,d.me||{}),lock:lk};CUT=null;save();render();toast('Restored '+Object.keys(S.days).length+' days, '+S.exp.length+' expenses')}
+    var lk=S.lock;S={days:d.days||{},exp:d.exp||[],chk:d.chk||{},set:Object.assign(blank().set,d.set||{}),scale:d.scale||null,cycle:d.cycle||null,top:d.top||{},vat:Object.assign(blank().vat,d.vat||S.vat),me:Object.assign({},S.me,d.me||{}),lock:lk,done:true};CUT=null;save();render();toast('Restored '+Object.keys(S.days).length+' days, '+S.exp.length+' expenses')}
   catch(e){toast('That is not a valid backup')}
 }
 
@@ -600,6 +649,50 @@ function show(t){
 function render(){
   var pe=periodOf(today());$('sub').textContent='Period ends '+fd(pe.end)+' · paid '+fd(pe.pay)+' · tax year week '+taxYearWeek(today());
   if(tab==='log')renderLog();if(tab==='per')renderPer();if(tab==='set')renderSet();if(tab==='exp')renderExp();if(tab==='bak'&&!$('b-box').value)$('b-box').value='';
+}
+/* first-run set-up guide */
+var wzN=0,WZ=5;
+function wzShow(n){
+  wzN=n;
+  document.querySelectorAll('.wz-s').forEach(function(e){e.hidden=+e.dataset.s!==n});
+  $('wz-dots').innerHTML=Array.apply(null,Array(WZ)).map(function(_,i){return '<i'+(i<=n?' class="on"':'')+'></i>'}).join('');
+  $('wz-back').hidden=n===0;$('wz-next').textContent=n===WZ-1?'Start logging':n===0?'Let us start':'Next';$('wz-m').textContent='';
+  if(n===1){$('wz-slot').appendChild($('payset'));payInfo();$('wz-start').value=S.set.start||''}
+  $('wz').scrollTop=0;
+}
+function wzReturn(){var ps=$('payset');if(ps.parentNode.id==='wz-slot')$('t-set').insertBefore(ps,$('lock'))}
+function wzVat(){var r=$('wz-ry').checked;$('wz-vnum').disabled=$('wz-tbc').checked;document.querySelectorAll('.wz-v').forEach(function(e){e.hidden=!r});document.querySelectorAll('.wz-f').forEach(function(e){e.hidden=!(r&&$('wz-vsch').value==='flat')})}
+function wzOpen(){
+  $('wz-ry').checked=!!S.vat.reg;$('wz-rn').checked=!S.vat.reg;$('wz-tbc').checked=!!S.vat.tbc;$('wz-vnum').value=S.vat.num||'';$('wz-vsince').value=S.vat.since||'';$('wz-vsch').value=S.vat.scheme;$('wz-vstag').value=S.vat.stag||'jan';$('wz-vrate').value=S.vat.rate;
+  $('wz-name').value=S.me.name||'';$('wz-dob').value=S.me.dob||'';$('wz-utr').value=S.me.utr||'';$('wz-ni').value=S.me.ni||'';$('wz-c1').value='';$('wz-c2').value='';
+  wzVat();$('wz').hidden=false;wzShow(0);
+}
+function wzClose(){wzReturn();$('wz').hidden=true;S.done=true;save();CUT=null;unlocked=false;chg=false;fill(today());render();window.scrollTo(0,0)}
+function wzNext(){
+  var m=$('wz-m');m.textContent='';
+  if(wzN===1){S.set.start=$('wz-start').value||'';save()}
+  if(wzN===2){
+    S.vat.reg=$('wz-ry').checked;
+    if(S.vat.reg){S.vat.tbc=$('wz-tbc').checked;var n=S.vat.tbc?'':$('wz-vnum').value.replace(/\s/g,'').toUpperCase();if(/^\d{9}$/.test(n))n='GB'+n;S.vat.num=n;S.vat.since=$('wz-vsince').value;S.vat.scheme=$('wz-vsch').value;S.vat.stag=$('wz-vstag').value;S.vat.rate=num($('wz-vrate').value)||10}
+    save()}
+  if(wzN===3){
+    var a=$('wz-c1').value,b=$('wz-c2').value,u=$('wz-utr').value.replace(/\D/g,''),ni=$('wz-ni').value.replace(/\s/g,'').toUpperCase();
+    if(!/^\d{4}$/.test(a)){m.textContent='Choose a code of exactly 4 digits.';return}
+    var wk=weakCode(a);if(wk){m.textContent=wk;return}
+    if(a!==b){m.textContent='The two codes do not match.';return}
+    if(u&&u.length!==10){m.textContent='A UTR has 10 digits. Leave it empty if you do not have it yet.';return}
+    if(ni&&!/^[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\d{6}[A-D]$/.test(ni)){m.textContent='Check the National Insurance number, or leave it empty.';return}
+    S.me.name=$('wz-name').value.trim();S.me.dob=$('wz-dob').value;S.me.utr=u;S.me.ni=ni;
+    var salt=Math.random().toString(36).slice(2);H(a,salt).then(function(h){S.lock={salt:salt,h:h};save();wzShow(4)});return}
+  if(wzN===WZ-1){wzClose();return}
+  wzShow(wzN+1);
+}
+function wirePage(){
+  $('wz-next').addEventListener('click',wzNext);
+  $('wz-back').addEventListener('click',function(){if(wzN>0)wzShow(wzN-1)});
+  $('wz-skip').addEventListener('click',function(ev){ev.preventDefault();wzClose()});
+  $('wz-ry').addEventListener('change',wzVat);$('wz-rn').addEventListener('change',wzVat);$('wz-tbc').addEventListener('change',wzVat);$('wz-vsch').addEventListener('change',wzVat);
+  $('s-wiz').addEventListener('click',wzOpen);
 }
 var pristine=true;
 function init(){
@@ -620,7 +713,8 @@ function init(){
   $('wk').addEventListener('input',function(ev){var t=ev.target;if(t.dataset.w){S.top[t.dataset.w]=t.value;save()}if(t.dataset.p!==undefined){S.set.pct[+t.dataset.p]=num(t.value);save()}});
   $('wk').addEventListener('change',function(ev){var t=ev.target;if(t.id==='wk-s'&&t.value){S.set.start=t.value;save()}renderLog();render()});
   $('pers').addEventListener('change',function(ev){if(ev.target.id==='per-ty'){perTY=+ev.target.value;renderPer()}});
-  wireSet();wirePay();
+  wireSet();wirePay();wirePage();
+  if(!S.done)wzOpen();
   $('pers').addEventListener('input',function(ev){var t=ev.target;if(t.dataset.c){S.chk[t.dataset.c]=S.chk[t.dataset.c]||{};S.chk[t.dataset.c][t.dataset.f]=t.value;save()}});
   $('pers').addEventListener('change',function(ev){if(ev.target.dataset.c){var d=document.activeElement;renderPer();var open=document.querySelectorAll('#pers details');open.forEach(function(x){if(x.querySelector('[data-c="'+ev.target.dataset.c+'"]'))x.open=true})}});
   $('e-save').addEventListener('click',function(){
